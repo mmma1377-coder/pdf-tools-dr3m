@@ -23,19 +23,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Install Android SDK packages
-        run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "platforms;android-36-ext19" "build-tools;36.0.0"
+        run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Extract project source
         run: |
           unzip -q pdf-tools-dr3m-edition-source.zip -d source
           test -f source/pdf-tools-master/app/build.gradle.kts
           cd source/pdf-tools-master
-          # AGP 8.11.0 is paired with Gradle 8.13; the supplied wrapper points to Gradle 9.3.1.
+          # AGP 8.11.0 is paired with Gradle 8.13.
           sed -i 's/gradle-9.3.1-bin.zip/gradle-8.13-bin.zip/' gradle/wrapper/gradle-wrapper.properties
           chmod +x gradlew
 
