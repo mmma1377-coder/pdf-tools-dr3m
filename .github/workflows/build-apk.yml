@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "pdf-tools-dr3m-edition-source.zip"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-36" "platforms;android-36-ext19" "build-tools;36.0.0"
+
+      - name: Extract project source
+        run: |
+          unzip -q pdf-tools-dr3m-edition-source.zip -d source
+          test -f source/pdf-tools-master/app/build.gradle.kts
+          cd source/pdf-tools-master
+          # AGP 8.11.0 is paired with Gradle 8.13; the supplied wrapper points to Gradle 9.3.1.
+          sed -i 's/gradle-9.3.1-bin.zip/gradle-8.13-bin.zip/' gradle/wrapper/gradle-wrapper.properties
+          chmod +x gradlew
+
+      - name: Build debug APK
+        working-directory: source/pdf-tools-master
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Tools-debug-APK
+          path: source/pdf-tools-master/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
