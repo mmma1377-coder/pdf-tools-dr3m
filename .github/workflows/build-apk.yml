@@ -13,9 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,18 +23,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
-        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        shell: bash
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Extract project source
+        shell: bash
         run: |
           unzip -q pdf-tools-dr3m-edition-source.zip -d source
           test -f source/pdf-tools-master/app/build.gradle.kts
           cd source/pdf-tools-master
-          # AGP 8.11.0 is paired with Gradle 8.13.
           sed -i 's/gradle-9.3.1-bin.zip/gradle-8.13-bin.zip/' gradle/wrapper/gradle-wrapper.properties
           chmod +x gradlew
 
